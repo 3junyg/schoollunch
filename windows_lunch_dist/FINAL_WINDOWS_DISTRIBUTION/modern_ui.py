@@ -11,6 +11,7 @@ import secrets
 from daily_quote import ALL_QUOTES, quote_for_day
 
 import config
+import dday
 import fetch_meal
 import fetch_timetable
 import render
@@ -30,7 +31,7 @@ class DesktopApi:
         cfg = config.load_config()
         cfg["background_image"] = cfg.get("custom_wallpaper", {}).get("background_image") or cfg.get("background_image", "")
         for key in ("grade", "class_num", "ui_theme", "autostart", "background_image",
-                    "prompt_text", "teacher_names", "quote_enabled", "quote_date", "quote_index"):
+                    "prompt_text", "teacher_names", "dday_events", "quote_enabled", "quote_date", "quote_index"):
             if options and key in options:
                 cfg[key] = options[key]
         if options and "background_image" in options:
@@ -49,6 +50,7 @@ class DesktopApi:
         if not isinstance(cfg.get("quote_date"), str):
             raise ValueError("명언 선택 날짜를 확인해 주세요.")
         cfg["teacher_names"] = [str(n).strip() for n in cfg.get("teacher_names", []) if str(n).strip()]
+        cfg["dday_events"] = dday.normalize(cfg.get("dday_events"))
         return cfg
 
     def _data(self, cfg, fetch=False):

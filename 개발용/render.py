@@ -13,6 +13,7 @@ import unicodedata
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import config
+import dday
 from daily_quote import quote_for_day
 from modern_themes import MODERN_THEMES, is_modern_theme, renderer_palette
 
@@ -340,6 +341,9 @@ def _draw_timetable_panel(draw: ImageDraw.ImageDraw, rect_px, timetable: dict, c
     date_label = f"{timetable.get('date', '')} ({timetable.get('weekday_label', '')})"
     if timetable.get("_cached"):
         date_label += "  [캐시]"
+    dday_text = dday.text(cfg.get("dday_events"))
+    if dday_text:
+        date_label += f"   {dday_text}"
     lines = [(date_label, False)]
     periods = timetable.get("periods", [])
     if periods:
@@ -465,7 +469,10 @@ def _build_screen(canvas: TuiCanvas, meals: dict, timetable: dict, cfg: dict, co
     date_label = f"{timetable.get('date', '')} ({timetable.get('weekday_label', '')})"
     if timetable.get("_cached"):
         date_label += "  [캐시]"
-    canvas.put(top + 1, c0 + 2, date_label, palette["bright"])
+    end = canvas.put(top + 1, c0 + 2, date_label, palette["bright"])
+    dday_text = dday.text(cfg.get("dday_events"), limit=1)
+    if dday_text and end + 2 < c0 + tt_w - 2:
+        canvas.put(top + 1, end + 2, _truncate(dday_text, c0 + tt_w - 2 - (end + 2)), palette["accent"])
     canvas.hline(top + 2, c0, tt_w)
     if periods:
         for i, p in enumerate(periods):
@@ -630,9 +637,19 @@ def _render_daily(meals, timetable, cfg, size):
         label, weekday = "오늘", ""
     draw.text((left - px(4), top + px(22)), label, font=date_font, fill=ink)
     date_width = draw.textlength(label, font=date_font)
-    draw.text((left + date_width + px(25), top + px(73)), weekday, font=font(25), fill=dim)
-    draw.text((right, top + px(79)), f"{cfg.get('grade', 1)}학년 {cfg.get('class_num', 1)}반",
-              font=body, fill=ink, anchor="ra")
+    weekday_font = font(25)
+    weekday_x = left + date_width + px(25)
+    draw.text((weekday_x, top + px(73)), weekday, font=weekday_font, fill=dim)
+    class_label = f"{cfg.get('grade', 1)}학년 {cfg.get('class_num', 1)}반"
+    draw.text((right, top + px(79)), class_label, font=body, fill=ink, anchor="ra")
+    dday_text = dday.text(cfg.get("dday_events"))
+    if dday_text:
+        dday_font = font(25, True)
+        dday_x = weekday_x + draw.textlength(weekday, font=weekday_font) + px(34)
+        max_w = right - draw.textlength(class_label, font=body) - px(40) - dday_x
+        if max_w > px(60):
+            draw.text((dday_x, top + px(73)), _truncate_px(dday_text, dday_font, max_w),
+                      font=dday_font, fill=colors['change_mark'])
     rule_y, section_y = top + px(154), top + px(196)
     draw.line((left, rule_y, right, rule_y), fill=border, width=px(1))
     tt_right = left + round((right - left) * .40)

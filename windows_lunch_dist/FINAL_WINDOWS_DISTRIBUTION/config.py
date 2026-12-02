@@ -7,6 +7,7 @@ import sys
 import datetime
 import copy
 from modern_themes import MODERN_THEMES
+import dday
 
 APP_NAME = "하태욱프로그램"
 
@@ -77,6 +78,7 @@ DEFAULTS = {
     "neis": {},               # {"atpt": "E10", "code": "7310058"} 캐시
     "comcigan_code": 0,       # 컴시간알리미 학교 코드 캐시
     "teacher_names": [],      # 교사 전체 이름 명단 (컴시간 마스킹 해제 매칭용)
+    "dday_events": [],        # [{"date": "2026-12-15", "name": "기말고사"}] D-day 표시용
     "custom_wallpaper": DEFAULT_CUSTOM_WALLPAPER,
     "prompt_text": DEFAULT_PROMPT,
 }
@@ -189,6 +191,7 @@ def load_config() -> dict:
     names = cfg.get("teacher_names")
     cfg["teacher_names"] = [n.strip() for n in names
                             if isinstance(n, str) and n.strip()] if isinstance(names, list) else []
+    cfg["dday_events"] = dday.normalize(cfg.get("dday_events"))
     cfg["custom_wallpaper"] = _merge_custom_wallpaper(cfg.get("custom_wallpaper"))
     return cfg
 
