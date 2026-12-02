@@ -14,7 +14,7 @@ import requests
 import config
 from version import APP_VERSION
 
-REPOSITORY = "ghandhitechnology/schoollunch"
+REPOSITORY = "3junyg/schoollunch"
 RELEASE_API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 EXE_ASSET_NAME = "hataewook-program-windows.exe"
 CHECKSUM_ASSET_NAME = f"{EXE_ASSET_NAME}.sha256"

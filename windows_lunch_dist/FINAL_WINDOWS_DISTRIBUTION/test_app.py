@@ -102,9 +102,9 @@ class UpdaterHelpers(unittest.TestCase):
             self.updater._parse_version("v1.2.0-beta")
 
     def test_release_urls_are_restricted_to_this_repository(self):
-        valid = "https://github.com/ghandhitechnology/schoollunch/releases/download/v1.1.0/file.exe"
+        valid = "https://github.com/3junyg/schoollunch/releases/download/v1.1.0/file.exe"
         self.assertTrue(self.updater._trusted_release_url(valid))
-        self.assertFalse(self.updater._trusted_release_url("http://github.com/ghandhitechnology/schoollunch/releases/download/v1/file.exe"))
+        self.assertFalse(self.updater._trusted_release_url("http://github.com/3junyg/schoollunch/releases/download/v1/file.exe"))
         self.assertFalse(self.updater._trusted_release_url("https://github.com/other/repo/releases/download/v1/file.exe"))
 
     def test_checksum_parser_requires_matching_filename(self):
