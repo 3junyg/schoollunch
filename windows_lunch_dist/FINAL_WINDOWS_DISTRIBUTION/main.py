@@ -27,6 +27,7 @@ import fetch_meal
 import fetch_timetable
 import render
 import settings_ui
+import updater
 import wallpaper
 
 MUTEX_NAME = "hataewook-program-mutex"
@@ -156,6 +157,7 @@ def run_tray() -> None:
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="하태욱 프로그램")
+    parser.add_argument("--editor", action="store_true", help="세부 배치 편집기")
     parser.add_argument("--render-only", action="store_true",
                         help="급식/시간표를 가져와 wallpaper.png만 만들고 바탕화면 적용과 트레이 실행은 하지 않습니다.")
     parser.add_argument("--once", action="store_true",
@@ -174,15 +176,30 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = _parse_args()
+    if args.editor:
+        from modern_ui import show_editor
+        show_editor()
+        return
+    default_launch = not (args.background or args.render_only or args.once or args.no_wallpaper)
 
-    # 설정 창은 트레이 인스턴스가 떠 있어도 열 수 있어야 하므로
-    # 중복 실행(뮤텍스) 검사보다 먼저 처리한다.
-    if args.ui or not (args.background or args.render_only or args.once or args.no_wallpaper):
+    # 트레이에서 연 설정 창(--ui)은 실행 중인 본체의 업데이트를 방해하지 않는다.
+    if args.ui:
+        settings_ui.show_settings()
+        return
+
+    if default_launch:
+        running = already_running()
+        if not running and updater.check_and_install(launch_mode="default"):
+            return
         settings_ui.show_settings()
         return
 
     if already_running():
         config.log("이미 실행 중 — 종료")
+        return
+
+    # 자동 실행 때 최대 6시간에 한 번 새 GitHub Release를 확인한다.
+    if args.background and updater.check_and_install(launch_mode="background"):
         return
 
     cfg = config.load_config()
@@ -205,4 +222,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 5 and sys.argv[1] == "--comci-view":
+        from comci_view import run_worker
+        run_worker(*sys.argv[2:])
+    else:
+        main()

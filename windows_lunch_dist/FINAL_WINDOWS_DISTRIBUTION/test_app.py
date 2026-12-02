@@ -89,6 +89,32 @@ class ConfigRobustness(IsolatedConfigTest):
         self.assertEqual(config.load_config()["grade"], 1)
 
 
+class UpdaterHelpers(unittest.TestCase):
+    def setUp(self):
+        import updater
+        self.updater = updater
+
+    def test_version_comparison(self):
+        self.assertGreater(self.updater._parse_version("v1.2.1"),
+                           self.updater._parse_version("1.2.0"))
+        self.assertEqual(self.updater._parse_version("1.2"), (1, 2, 0, 0))
+        with self.assertRaises(ValueError):
+            self.updater._parse_version("v1.2.0-beta")
+
+    def test_release_urls_are_restricted_to_this_repository(self):
+        valid = "https://github.com/ghandhitechnology/schoollunch/releases/download/v1.1.0/file.exe"
+        self.assertTrue(self.updater._trusted_release_url(valid))
+        self.assertFalse(self.updater._trusted_release_url("http://github.com/ghandhitechnology/schoollunch/releases/download/v1/file.exe"))
+        self.assertFalse(self.updater._trusted_release_url("https://github.com/other/repo/releases/download/v1/file.exe"))
+
+    def test_checksum_parser_requires_matching_filename(self):
+        digest = "a" * 64
+        text = f"{digest}  {self.updater.EXE_ASSET_NAME}\n"
+        self.assertEqual(self.updater._checksum_from_text(text, self.updater.EXE_ASSET_NAME), digest)
+        with self.assertRaises(ValueError):
+            self.updater._checksum_from_text(f"{digest}  other.exe", self.updater.EXE_ASSET_NAME)
+
+
 class RenderExtremes(IsolatedConfigTest):
     def setUp(self):
         super().setUp()
@@ -223,26 +249,25 @@ class FetchFallbacks(IsolatedConfigTest):
             "date": "2026-06-12", "weekday_label": "금",
             "periods": [{"period": 1, "time": "08:40", "subject": "수학", "teacher": "김"}],
         })
-        self.requests.get = self._network_down
-        tt = self.fetch_timetable.fetch_today(config.load_config())
+        from unittest.mock import patch
+        with patch("comci_view.fetch_periods", side_effect=RuntimeError("컴시간 조회 실패")):
+            tt = self.fetch_timetable.fetch_today(config.load_config())
         self.assertTrue(tt["_cached"])
         self.assertEqual(tt["periods"][0]["subject"], "수학")
 
     def test_timetable_garbage_response_survives(self):
-        class FakeResp:
-            text = "<html>점검 중</html>"
-            encoding = ""
-            def raise_for_status(self): pass
-        self.requests.get = lambda *a, **k: FakeResp()
-        tt = self.fetch_timetable.fetch_today(config.load_config())
+        from unittest.mock import patch
+        with patch("comci_view.fetch_periods", side_effect=RuntimeError("컴시간 조회 실패")):
+            tt = self.fetch_timetable.fetch_today(config.load_config())
         self.assertTrue(tt["_cached"])
         self.assertIn("periods", tt)
 
     def test_string_grade_in_config_does_not_crash_fetch(self):
         with open(config.CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump({"grade": "2", "class_num": "3"}, f)
-        self.requests.get = self._network_down
-        tt = self.fetch_timetable.fetch_today(config.load_config())
+        from unittest.mock import patch
+        with patch("comci_view.fetch_periods", side_effect=RuntimeError("컴시간 조회 실패")):
+            tt = self.fetch_timetable.fetch_today(config.load_config())
         self.assertIn("periods", tt)
 
 
@@ -278,17 +303,11 @@ class TeacherNameResolution(IsolatedConfigTest):
             "date": "2026-06-12", "weekday_label": "금",
             "periods": [{"period": 1, "time": "08:40", "subject": "수학", "teacher": "김완*"}],
         })
-        import requests
-        orig = requests.get
-        def down(*a, **k):
-            raise requests.ConnectionError("down")
-        requests.get = down
-        try:
-            cfg = config.load_config()
-            cfg["teacher_names"] = ["김완선"]
+        from unittest.mock import patch
+        cfg = config.load_config()
+        cfg["teacher_names"] = ["김완선"]
+        with patch("comci_view.fetch_periods", side_effect=RuntimeError("컴시간 조회 실패")):
             tt = self.ft.fetch_today(cfg)
-        finally:
-            requests.get = orig
         self.assertEqual(tt["periods"][0]["teacher"], "김완선")
         # 캐시 원본은 마스킹 상태를 유지해야 한다 (명단 수정 시 재매칭 가능)
         self.assertEqual(config.load_cache()["timetable"]["periods"][0]["teacher"], "김완*")

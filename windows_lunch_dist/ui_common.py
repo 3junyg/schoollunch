@@ -9,8 +9,15 @@ import sys
 import tkinter as tk
 
 import config
+from modern_themes import MODERN_THEMES
 
 PALETTES = {
+    "daily": {
+        "theme_name": "daily", "bg": "#f3f5f0", "panel": "#ffffff",
+        "panel_alt": "#f4f7f2", "fg": "#283b2e", "dim": "#819181",
+        "border": "#dce5d9", "accent": "#32694e", "button_fg": "#ffffff",
+        "canvas_bg": "#eaf0e7",
+    },
     "black_on_white": {
         "theme_name": "black_on_white",
         "bg": "#ffffff",
@@ -62,6 +69,13 @@ PALETTES = {
 }
 
 _FONT_REGISTERED = False
+for _key, _value in MODERN_THEMES.items():
+    PALETTES[_key] = {
+        "theme_name": _key, "bg": _value['bg'], "panel": _value['bg'],
+        "panel_alt": _value['change_bg'], "fg": _value['text'], "dim": _value['dim'],
+        "border": _value['border'], "accent": _value['change_mark'],
+        "button_fg": _value['bg'], "canvas_bg": _value['bg'],
+    }
 
 
 def _register_windows_font():

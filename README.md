@@ -14,9 +14,13 @@ macOS. Originally built by Taewook Ha (class of 33).
   portal API (no API key required). Falls back to a weekly query, then to the
   last cached response, if a request fails.
 - **Timetable** — fetches today's timetable for the selected class (1-1 to 1-4)
-  from 컴시간알리미 (comci.net). On weekends it shows the coming Monday. The
-  server's data key rotates periodically, so the app extracts it dynamically on
-  every run instead of hardcoding it.
+  from 컴시간알리미 (comci.net). On weekends it shows the coming Monday.
+  Since Comcigan changed its data format, the app opens the official student
+  page (`comci.net:4082/st`) in a hidden WebView and reads the rendered table,
+  so it no longer depends on the server's internal data key. Teacher names come
+  masked (e.g. `김완*`); add full names to the teacher list in settings to show
+  them unmasked. On Windows this needs the Microsoft Edge WebView2 Runtime
+  (preinstalled on Windows 11).
 - **Wallpaper rendering** — detects the monitor resolution and draws a
   character-grid, pixel-font (Neodgm) terminal screen with Pillow. The left
   ~23% of the screen is kept clear for desktop icons. A background image chosen
@@ -45,7 +49,8 @@ All source code lives in the `개발용` ("development") directory:
 ├── main.py              entry point: app UI, or background refresh + tray
 ├── app_ui.py            full application window (settings, preview, apply)
 ├── fetch_meal.py        NEIS meal API client with weekly/cache fallback
-├── fetch_timetable.py   comci.net timetable client (dynamic key extraction)
+├── fetch_timetable.py   timetable logic (cache, weekend → Monday, teacher names)
+├── comci_view.py        reads the comci.net student page in a hidden WebView
 ├── render.py            retro TUI wallpaper renderer (Pillow)
 ├── custom_editor.py     custom background layout editor
 ├── settings_ui.py       compatibility wrapper for older UI callers
@@ -66,7 +71,7 @@ Settings, cache, and logs are stored per user in
 
 ## Tech stack
 
-Python 3.10+, Tkinter (UI), Pillow (rendering), pystray (system tray),
+Python 3.10+, pywebview (app UI, Comcigan page), Tkinter, Pillow (rendering), pystray (system tray),
 requests (APIs), PyInstaller (packaging), pyobjc-framework-Cocoa (macOS only).
 
 ## Quick start

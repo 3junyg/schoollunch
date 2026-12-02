@@ -377,6 +377,11 @@ function Install-SourceProgram {
     if (Test-Path $Ctx.AssetsDir) {
         Copy-Item -Path $Ctx.AssetsDir -Destination $Ctx.InstallDir -Recurse -Force -ErrorAction SilentlyContinue
     }
+    # 앱 화면(modern_ui)은 ui\index.html·editor.js·editor.css 를 읽으므로 함께 복사한다.
+    $uiDir = Join-Path $Ctx.ProjectRoot "ui"
+    if (Test-Path $uiDir) {
+        Copy-Item -Path $uiDir -Destination $Ctx.InstallDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 
     # Python 런타임을 설치 폴더 안으로 함께 복사해 이식성을 확보한다.
     $runtimeDir = Join-Path $Ctx.InstallDir "runtime"

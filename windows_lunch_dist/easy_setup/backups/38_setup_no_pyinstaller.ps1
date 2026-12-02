@@ -14,6 +14,7 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "하태욱프로그램"
 if (-not (Test-Path $InstallDir)) { New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null }
 Copy-Item -Path "$ProjectRoot\*.py" -Destination $InstallDir -Force
 if (Test-Path "$ProjectRoot\assets") { Copy-Item -Recurse -Force "$ProjectRoot\assets" "$InstallDir\assets" }
+if (Test-Path "$ProjectRoot\ui") { Copy-Item -Recurse -Force "$ProjectRoot\ui" "$InstallDir\ui" }
 Copy-Item -Recurse -Force "$ProjectRoot\.venv" "$InstallDir\.venv"
 
 $Launcher = Join-Path $InstallDir "run.bat"

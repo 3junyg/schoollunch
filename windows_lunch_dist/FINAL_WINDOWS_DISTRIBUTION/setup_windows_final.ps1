@@ -173,6 +173,9 @@ function Test-RequiredFiles {
         (Join-Path $Ctx.Root "app_ui.py"),
         (Join-Path $Ctx.Root "fetch_meal.py"),
         (Join-Path $Ctx.Root "fetch_timetable.py"),
+        (Join-Path $Ctx.Root "comci_view.py"),
+        (Join-Path $Ctx.Root "modern_ui.py"),
+        (Join-Path $Ctx.Root "ui\index.html"),
         (Join-Path $Ctx.Root "render.py"),
         (Join-Path $Ctx.Root "wallpaper.py")
     )
@@ -411,6 +414,10 @@ function Install-SourceFallback {
     }
     Copy-Item -Path (Join-Path $Ctx.Root "*.py") -Destination $Ctx.InstallDir -Force
     Copy-Item -Path $Ctx.AssetsDir -Destination $Ctx.InstallDir -Recurse -Force
+    $uiDir = Join-Path $Ctx.Root "ui"
+    if (Test-Path $uiDir) {
+        Copy-Item -Path $uiDir -Destination $Ctx.InstallDir -Recurse -Force
+    }
     $runtimeDir = Join-Path $Ctx.InstallDir "runtime"
     if (Test-Path $runtimeDir) {
         Remove-Item -Recurse -Force $runtimeDir -ErrorAction SilentlyContinue

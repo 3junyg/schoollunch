@@ -16,6 +16,7 @@ if (-not (Test-Path $InstallDir)) { New-Item -ItemType Directory -Path $InstallD
 # 소스 복사
 Copy-Item -Path "$ProjectRoot\*.py" -Destination $InstallDir -Force
 if (Test-Path "$ProjectRoot\assets") { Copy-Item -Recurse -Force "$ProjectRoot\assets" "$InstallDir\assets" }
+if (Test-Path "$ProjectRoot\ui") { Copy-Item -Recurse -Force "$ProjectRoot\ui" "$InstallDir\ui" }
 Copy-Item -Recurse -Force "$ProjectRoot\.venv" "$InstallDir\.venv"
 
 # 실행 배치
